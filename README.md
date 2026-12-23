@@ -151,36 +151,21 @@ podman inspect php-example-org --format '{{.HostConfig.RestartPolicy.Name}}'
 podman update --restart=unless-stopped php-example-org
 ```
 
-### Make sure the PHP version is correct
-When you are trying to confirm a PHP upgrade, check both:
-1. the PHP version inside the running container
-2. the PHP version in the current image tag
+### Rebuild or upgrade PHP for one site
 
-This tells you what version the currently running container is actually using:
-```
+Use the existing files in the managed site's Docker directory. Pick one command.
+
+```sh
+# Rebuild with the PHP tag already in php-fpm.Dockerfile
+./domain-manager toolbox rebuild-php example.org
+
+# Switch to PHP 8.5 and rebuild
+./domain-manager toolbox rebuild-php example.org --php-version 8.5
+
+# Verify the running version with Podman.
+
 podman exec php-example-org php -v
 ```
-
-This tells you what version the latest built image contains:
-```
-podman run --rm localhost/exampleorg_php:latest php -v
-```
-
-If these are different, the problem is that the existing container was
-created from the older PHP image and is still being started again at boot.
-
-To apply the new PHP version, you need to remove the old container and
-recreate it from the rebuilt image.
-
-```
-podman-compose down
-podman rm -f php-example-org
-podman-compose up --build -d
-```
-
-* rebuilding the image updates `localhost/exampleorg_php:latest`
-* it does not automatically upgrade an already-existing container
-* removing and recreating the container ensures the running container actually uses the new PHP version
 
 ## 🧱 Stack
 * `nginx` serves static files and proxies `.php` requests to host-mapped container ports

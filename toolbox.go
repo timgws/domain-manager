@@ -9,7 +9,7 @@ import (
 )
 
 func newToolboxCommand() *cobra.Command {
-	toolbox := &cobra.Command{Use: "toolbox", Short: "Maintain the domain-manager database"}
+	toolbox := &cobra.Command{Use: "toolbox", Short: "Maintain domain records and PHP containers"}
 	var id int
 	add := &cobra.Command{
 		Use:   "add-domain <domain>",
@@ -43,6 +43,6 @@ func newToolboxCommand() *cobra.Command {
 		},
 	}
 	add.Flags().IntVar(&id, "id", 0, "Original domain ID (PHP host port minus 9000)")
-	toolbox.AddCommand(add)
+	toolbox.AddCommand(add, newRebuildPHPCommand())
 	return toolbox
 }

@@ -19,7 +19,6 @@ RUN if php -r 'exit(PHP_VERSION_ID < 80500 ? 0 : 1);'; then \
     fi
 
 RUN set -eux; \
-	docker-php-ext-enable opcache; \
 	{ \
 		echo 'opcache.memory_consumption=128'; \
 		echo 'opcache.interned_strings_buffer=8'; \

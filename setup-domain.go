@@ -79,24 +79,7 @@ func createOrLoadDomainRecord(db *storm.DB, domain string, force bool) (*DomainD
 // Migrated records have explicit IDs that Storm's increment counter may
 // still issue. Save replaces a record with the same ID, so allocate here.
 func insertDomainRecord(db *storm.DB, domain string, id int) (*DomainData, error) {
-	var domains []DomainData
-	if err := db.All(&domains); err != nil {
-		return nil, fmt.Errorf("failed to read domain records: %w", err)
-	}
-	maxID := 0
-	for _, existing := range domains {
-		if canonicalDomain(existing.Domain) == domain {
-			return nil, fmt.Errorf("domain %q already exists", domain)
-		}
-		if existing.ID == id {
-			return nil, fmt.Errorf("ID %d already belongs to %q", id, existing.Domain)
-		}
-		maxID = max(maxID, existing.ID)
-	}
-	if id == 0 {
-		id = maxID + 1
-	}
-	if id < 1 || id > 65535-9000 {
+	if id < 0 || id > maxDomainID {
 		return nil, fmt.Errorf("domain ID %d is outside the PHP port range", id)
 	}
 
@@ -109,8 +92,8 @@ func insertDomainRecord(db *storm.DB, domain string, id int) (*DomainData, error
 		PHPVersion:   viper.GetString("default_php_version"),
 	}
 
-	if err := db.Save(record); err != nil {
-		return nil, fmt.Errorf("failed to save domain record: %w", err)
+	if err := saveNewDomain(db, record); err != nil {
+		return nil, err
 	}
 
 	return record, nil

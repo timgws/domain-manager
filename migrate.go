@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
@@ -47,22 +46,8 @@ var migrateDomainsCmd = &cobra.Command{
 			return nil
 		}
 
-		if err := prepareDomainDataBucket(db, migrateDomainsForce); err != nil {
+		if err := migrateDomainRecords(db, legacyRecords, migrateDomainsForce); err != nil {
 			return err
-		}
-
-		for _, record := range legacyRecords {
-			data := DomainData{
-				ID:        record.ID,
-				Domain:    record.Domain,
-				Username:  record.Username,
-				CreatedAt: record.CreatedAt,
-			}
-			enrichDomain(&data)
-
-			if err := db.Save(&data); err != nil {
-				return fmt.Errorf("failed to migrate %s: %w", record.Domain, err)
-			}
 		}
 
 		if migrateDomainsDropOld {
@@ -109,28 +94,44 @@ func loadLegacyDomainRecords(db *storm.DB) ([]legacyDomainRecord, error) {
 	return records, err
 }
 
-func prepareDomainDataBucket(db *storm.DB, force bool) error {
-	var existing []DomainData
-	if err := db.All(&existing); err != nil {
+func migrateDomainRecords(db *storm.DB, legacyRecords []legacyDomainRecord, force bool) error {
+	return db.Bolt.Update(func(tx *bolt.Tx) error {
+		node := db.WithTransaction(tx)
+		var existing []DomainData
+		if err := node.All(&existing); err != nil {
+			return err
+		}
+		if len(existing) > 0 && !force {
+			return fmt.Errorf("DomainData already contains %d record(s); rerun with --force to replace them", len(existing))
+		}
+		previous, err := syncDomainCounter(tx, existing, 0)
+		if err != nil {
+			return err
+		}
+		floor := previous.after
+		if len(existing) > 0 {
+			if err := node.Drop(&DomainData{}); err != nil {
+				return fmt.Errorf("failed to clear DomainData bucket: %w", err)
+			}
+		}
+		for _, record := range legacyRecords {
+			data := DomainData{
+				ID:        record.ID,
+				Domain:    record.Domain,
+				Username:  record.Username,
+				CreatedAt: record.CreatedAt,
+			}
+			enrichDomain(&data)
+			floor = max(floor, int64(data.ID))
+
+			if err := node.Save(&data); err != nil {
+				return fmt.Errorf("failed to migrate %s: %w", record.Domain, err)
+			}
+		}
+
+		_, err = syncDomainCounter(tx, nil, floor)
 		return err
-	}
-
-	if len(existing) == 0 {
-		return nil
-	}
-
-	if !force {
-		return fmt.Errorf(
-			"DomainData already contains %d record(s); rerun with --force to replace them",
-			len(existing),
-		)
-	}
-
-	if err := db.Drop(&DomainData{}); err != nil && !errors.Is(err, storm.ErrNotFound) {
-		return fmt.Errorf("failed to clear DomainData bucket: %w", err)
-	}
-
-	return nil
+	})
 }
 
 func dropRawBucket(db *storm.DB, name string) error {

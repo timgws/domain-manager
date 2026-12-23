@@ -163,7 +163,6 @@ Use the existing files in the managed site's Docker directory. Pick one command.
 ./domain-manager toolbox rebuild-php example.org --php-version 8.5
 
 # Verify the running version with Podman.
-
 podman exec php-example-org php -v
 ```
 

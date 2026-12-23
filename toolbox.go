@@ -43,6 +43,6 @@ func newToolboxCommand() *cobra.Command {
 		},
 	}
 	add.Flags().IntVar(&id, "id", 0, "Original domain ID (PHP host port minus 9000)")
-	toolbox.AddCommand(add, newRebuildPHPCommand())
+	toolbox.AddCommand(add, newRebuildPHPCommand(), newFixCounterCommand())
 	return toolbox
 }

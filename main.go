@@ -55,6 +55,7 @@ func main() {
 
 	rootCmd.AddCommand(mysqlCmd)
 	rootCmd.AddCommand(addCmd)
+	rootCmd.AddCommand(newToolboxCommand())
 	rootCmd.AddCommand(listCmd)
 	rootCmd.AddCommand(infoCmd)
 	rootCmd.AddCommand(deleteCmd)

@@ -104,6 +104,23 @@ go build -o domain-manager .
 ./domain-manager enable-ssl example.com --cloudflare
 ```
 
+## Restore a missing domain
+
+For an existing site missing from `list`, add just its primary domain record to the configured domain-manager database.
+
+```sh
+./domain-manager toolbox add-domain example.com
+./domain-manager list
+```
+
+**Check the existing PHP port first.** Domain-manager calculates the host port as 9000 plus the domain ID. If the site's Compose file maps `9012:9000`, use the following command instead to preserve that mapping.
+
+```sh
+./domain-manager toolbox add-domain example.com --id 12
+```
+
+Without `--id`, the command uses one above the highest current domain ID, starting at 1. It refuses existing domains, aliases and occupied IDs. It records the generated username, configured default PHP version and current time. It leaves site files, Docker builds, containers, Unix users, nginx and MySQL untouched.
+
 ## Backups
 
 The `backup` command creates a `.tar.bz2` archive containing:

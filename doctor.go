@@ -246,7 +246,7 @@ func checkRequiredBinaries(ctx context.Context, report *doctorReport) {
 	checkBinary(report, "mysql client", "mysql")
 	checkBinary(report, "systemctl", "systemctl")
 
-	resolvedRuntime, err := resolveDoctorRuntime()
+	resolvedRuntime, err := resolveContainerRuntime(runtime)
 	if err != nil {
 		report.Add(doctorFail, "Container runtime", err.Error())
 		return
@@ -483,7 +483,7 @@ func checkDomainMySQLRecords(report *doctorReport, db *storm.DB, d *DomainData) 
 }
 
 func checkDomainContainer(ctx context.Context, report *doctorReport, d *DomainData) {
-	resolvedRuntime, err := resolveDoctorRuntime()
+	resolvedRuntime, err := resolveContainerRuntime(runtime)
 	if err != nil {
 		report.Add(doctorFail, "Domain container", err.Error())
 		return
@@ -616,9 +616,7 @@ func readFirstCertificate(path string) (*x509.Certificate, error) {
 	return cert, nil
 }
 
-func resolveDoctorRuntime() (string, error) {
-	resolved := runtime
-
+func resolveContainerRuntime(resolved string) (string, error) {
 	if resolved == "" {
 		resolved = viper.GetString("default_runtime")
 	}

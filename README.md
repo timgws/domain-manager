@@ -149,6 +149,19 @@ podman inspect php-example-org --format '{{.HostConfig.RestartPolicy.Name}}'
 
 # Change the restart policy to unless-stopped.
 podman update --restart=unless-stopped php-example-org
+
+# Make sure that rootful Podman is set up to enable automatic startup on boot
+systemctl enable podman-restart.service
+
+# Audit all container restart policies
+podman ps -aq | xargs -r podman inspect --format \
+       '{{.Name}} {{.State.Status}} {{.HostConfig.RestartPolicy.Name}}' \
+       | column -t
+
+# Set all containers to always restart
+podman ps -q --filter 'name=^php-' | \
+    xargs -r -n1 podman update \
+    --restart=unless-stopped
 ```
 
 ### Rebuild or upgrade PHP for one site

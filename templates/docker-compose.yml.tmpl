@@ -9,8 +9,9 @@ services:
         UID: {{ .UID }}
         GID: {{ .GID }}
     container_name: php-{{ .DomainDashed }}
+    restart: unless-stopped
     volumes:
-      - /data/websites/{{ .Domain }}:/var/www/html:ro
+      - /data/websites/{{ .Domain }}:/var/www/html:ro,Z
     ports:
       - "{{ add 9000 .ID }}:9000"
     networks:
